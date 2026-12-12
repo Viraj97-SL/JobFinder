@@ -29,6 +29,11 @@ data/jobforge.db-shm
 # Downloaded reference data (re-fetched, not committed)
 data/cache/
 
+# Workshop data export (real data — never commit)
+data/exports/
+viz/output/
+viz/story/data/
+
 # OS
 .DS_Store
 Thumbs.db
