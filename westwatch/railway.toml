@@ -1,0 +1,37 @@
+# Westwatch: SECOND Railway service in the existing project (shadow phase, PLAN-001 T81).
+# Create it as a new service from this repo, branch `westwatch`, and set its "Config as code" path
+# to westwatch/railway.toml. The old service keeps using the root railway.toml and is untouched.
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "westwatch/Dockerfile"
+
+[deploy]
+# Same day as the old job: Wednesday 07:00 UTC.
+cronSchedule = "0 7 * * 3"
+restartPolicyType = "NEVER"
+
+# Variables to set on THIS service (Railway dashboard; never commit values). See ENV_MAPPING.md.
+#
+# Build (declared as ARG, so Railway passes it to the build):
+#   ODYSSEAN_SPEC                 REQUIRED. odyssean[postgres] @ git+https://github.com/<owner>/odyssean@<tag-or-commit>
+#
+# Database: its OWN Postgres service, never the old one. Do not reference the old DATABASE_URL.
+#   ODYSSEAN_DATABASE_URL         ${{<NewPostgres>.DATABASE_URL}}
+#
+# Shadow mode and email (maintainer only):
+#   WESTWATCH_MODE                shadow
+#   ODYSSEAN_WEEKLY_SEND          false at first; true to send (also needs the next line)
+#   ODYSSEAN_EMAIL_DRY_RUN        true at first; false to send
+#   ODYSSEAN_EMAIL_RECIPIENTS     ONE address: the maintainer
+#   ODYSSEAN_EMAIL_SENDER         from address
+#   ODYSSEAN_EMAIL_TRANSPORT      resend | smtp
+#   ODYSSEAN_EMAIL_RESEND_API_KEY (resend) or ODYSSEAN_EMAIL_SMTP_HOST / _PORT / _SECURITY /
+#                                 _USERNAME / _PASSWORD (smtp)
+#
+# Snapshot and sources:
+#   ODYSSEAN_SNAPSHOT_USE         noncommercial (only if the snapshot is a non-commercial publication)
+#   ODYSSEAN_SOURCES_ADZUNA_APP_ID, ODYSSEAN_SOURCES_ADZUNA_APP_KEY, ODYSSEAN_SOURCES_REED_API_KEY (optional)
+#
+# Optional: ODYSSEAN_DATA_DIR (default /data), ODYSSEAN_LOG_LEVEL, WESTWATCH_MIGRATE (default true).
+# No GEMINI or TAVILY key is needed: ODYSSEAN_LLM_PROVIDER defaults to none.
