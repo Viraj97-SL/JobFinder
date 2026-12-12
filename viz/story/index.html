@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The UK AI/ML Job Market, As Scraped</title>
+  <link rel="stylesheet" href="story.css">
+</head>
+<body>
+
+  <div id="server-warning" class="no-server-warning" style="display:none">
+    <div>
+      <p>This page fetches <code>data/story.json</code>, which browsers block when a file is opened
+        directly (<code>file://</code>). Run a local server from this folder and reload:</p>
+      <p><code>python -m http.server</code></p>
+      <p>then open <code>http://localhost:8000</code></p>
+    </div>
+  </div>
+
+  <div id="app">
+    <div id="graphic">
+      <svg id="chart-svg" viewBox="0 0 960 600" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="chart-caption" id="chart-caption"></div>
+    </div>
+
+    <div id="scroll-container">
+      <div id="top-spacer"></div>
+
+      <section class="step" data-step="hook" data-accent="red">
+        <div class="step-text">
+          <p>Of the <span class="num" data-bind="hook.claim_number"></span>
+            <span data-bind="hook.claim_suffix"></span></p>
+          <p class="step-sub" data-bind="hook.sub"></p>
+        </div>
+      </section>
+
+      <section class="step" data-step="scale" data-accent="blue">
+        <div class="step-text">
+          <p class="step-eyebrow">Scale</p>
+          <p><span class="num" data-bind="scale.total_scraped" data-format="comma"></span> distinct postings
+            scraped over <span class="num" data-bind="scale.weeks"></span> weeks, from
+            <span class="num" data-bind="scale.source_count"></span> sources.</p>
+          <p class="step-note">Summing per-run totals instead would give a much bigger number — that counts
+            weekly re-scrapes of the same postings, not distinct jobs.</p>
+          <span class="source-tag" data-bind="scale.source"></span>
+        </div>
+      </section>
+
+      <section class="step" data-step="funnel" data-accent="blue">
+        <div class="step-text">
+          <p class="step-eyebrow">The narrowing funnel</p>
+          <p><span class="num" data-bind="funnel.stages.0.value" data-format="comma"></span> scraped postings
+            became just <span class="num" data-bind="funnel.stages.1.value"></span> scored matches —
+            and only <span class="num" data-bind="funnel.tiers.2.count"></span> of those reached Gold.</p>
+          <p class="step-note" data-bind="funnel.note"></p>
+          <span class="source-tag" data-bind="funnel.source"></span>
+        </div>
+      </section>
+
+      <section class="step" data-step="visa" data-accent="red">
+        <div class="step-text">
+          <p class="step-eyebrow">The visa reality</p>
+          <p>Of <span class="num" data-bind="visa.employers_checked"></span> employers actually checked
+            against the real UK sponsor register, only
+            <span class="num" data-bind="visa.employers_licensed"></span>
+            (<span class="num" data-bind="visa.licensed_pct_of_checked" data-format="pct"></span>)
+            hold a licence.</p>
+          <p class="step-note" data-bind="visa.note"></p>
+          <span class="source-tag" data-bind="visa.source"></span>
+        </div>
+      </section>
+
+      <section class="step" data-step="skills" data-accent="aqua">
+        <div class="step-text">
+          <p class="step-eyebrow">Skills in demand</p>
+          <p><span class="num" data-bind="skills.distinct_skills_total"></span> distinct skills tracked —
+            <b>Python</b> and <b>SQL</b> dominate every single week.</p>
+          <p class="step-note">This step uses a different system from the previous three — JobForge's own
+            skill-tagging field is always empty; the market-intelligence system's real per-job skill tags are
+            used instead.</p>
+          <span class="source-tag" data-bind="skills.source"></span>
+        </div>
+      </section>
+
+      <section class="step" data-step="salary" data-accent="blue">
+        <div class="step-text">
+          <p class="step-eyebrow">Pay vs. match score</p>
+          <p><span class="num" data-bind="salary_score.n"></span> scored roles with disclosed annual pay —
+            does a higher match score actually mean better pay? Judge for yourself.</p>
+          <p class="step-note" data-bind="salary_score.note"></p>
+          <span class="source-tag" data-bind="salary_score.source"></span>
+        </div>
+      </section>
+
+      <section class="step" data-step="close" data-accent="none">
+        <div class="step-text">
+          <p class="step-eyebrow">What this data can't tell us</p>
+          <ul id="close-list"></ul>
+        </div>
+      </section>
+
+      <div id="bottom-spacer"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <script src="https://cdn.jsdelivr.net/npm/scrollama@3"></script>
+  <script src="story.js"></script>
+</body>
+</html>
