@@ -22,6 +22,10 @@ default_var ODYSSEAN_SOURCES_ADZUNA_APP_ID "${ADZUNA_APP_ID:-}"
 default_var ODYSSEAN_SOURCES_ADZUNA_APP_KEY "${ADZUNA_APP_KEY:-}"
 default_var ODYSSEAN_SOURCES_REED_API_KEY "${REED_API_KEY:-}"
 
+# The snapshot is a non-commercial publication (maintainer's decision), so non-commercial sources
+# (Adzuna, Reed) are eligible. Set ODYSSEAN_SNAPSHOT_USE yourself to override.
+default_var ODYSSEAN_SNAPSHOT_USE noncommercial
+
 # Database: odyssean maps plain postgres:// and postgresql:// onto its pg8000 driver itself.
 default_var ODYSSEAN_DATABASE_URL "${DATABASE_URL:-}"
 
