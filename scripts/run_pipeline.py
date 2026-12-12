@@ -103,6 +103,7 @@ async def run_full_pipeline(dry_run: bool = False) -> None:
     print(f"CV errors:        {len(final_state.get('tailor_errors', []))}")
     print(f"Email sent:       {final_state.get('email_sent', False)}")
     print(f"Excel path:       {final_state.get('excel_path', 'N/A')}")
+    print(f"Market report:    {final_state.get('market_report_path', 'N/A')}")
 
 
 def main():

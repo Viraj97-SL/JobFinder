@@ -74,4 +74,5 @@ class JobForgeState(TypedDict, total=False):
     # ── Dispatcher Agent outputs ──
     excel_path: str
     email_sent: bool
+    market_report_path: str | None
     run_log: RunLog

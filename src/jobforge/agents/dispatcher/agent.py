@@ -24,6 +24,7 @@ from jobforge.agents.base import BaseAgent
 from jobforge.config.settings import OUTPUT_DIR, settings
 from jobforge.models.cv import TailoredCV
 from jobforge.models.job import ScoredJob
+from jobforge.models.report import MarketReport
 from jobforge.models.scoring import MatchSummary
 from jobforge.models.state import JobForgeState
 
@@ -65,6 +66,10 @@ class DispatcherAgent(BaseAgent):
         excel_path = output_dir / "JobForge_Digest.xlsx"
         self._build_excel(qualified, tailored_cvs, excel_path)
 
+        # Market intelligence: report + archive + carousel slides. Best-effort —
+        # a failure here must never block the core job digest email.
+        market_report, report_json_path, carousel_paths = self._build_market_intelligence(output_dir)
+
         # Send email — attach PDF if compiled, otherwise fall back to .tex
         def _best_cv_path(cv: TailoredCV) -> Path | None:
             pdf = Path(cv.pdf_path)
@@ -82,6 +87,9 @@ class DispatcherAgent(BaseAgent):
                 cv_paths=cv_paths,
                 summary=match_summary,
                 date_str=today,
+                market_report=market_report,
+                report_json_path=report_json_path,
+                carousel_paths=carousel_paths,
             )
         except Exception as e:
             logger.error("dispatcher.email.failed", error=str(e))
@@ -89,7 +97,47 @@ class DispatcherAgent(BaseAgent):
         return {
             "excel_path": str(excel_path),
             "email_sent": email_sent,
+            "market_report_path": str(report_json_path) if report_json_path else None,
         }
+
+    def _build_market_intelligence(
+        self, output_dir: Path
+    ) -> tuple[MarketReport | None, Path | None, list[Path]]:
+        """
+        Build this week's MarketReport, archive it (append-only, so past
+        figures stay reconstructable), and render carousel slides. Any
+        failure here is logged and swallowed — market intelligence is a
+        secondary product riding on the same data, not the pipeline's core
+        job.
+        """
+        try:
+            from jobforge.analytics.market_analyzer import MarketAnalyzer
+            from jobforge.memory.dedup_store import ReportArchive
+            from jobforge.reporting.carousel import generate_slides
+
+            report = MarketAnalyzer().build_market_report()
+            ReportArchive().archive(report)
+
+            report_json_path = output_dir / "MarketReport.json"
+            report_json_path.write_text(report.model_dump_json(indent=2), encoding="utf-8")
+
+            carousel_dir = output_dir / "carousel"
+            slide_results = generate_slides(report, carousel_dir)
+            carousel_paths = [carousel_dir / r.filename for r in slide_results if r.saved]
+
+            failed = [r.filename for r in slide_results if not r.saved]
+            if failed:
+                logger.warning("dispatcher.carousel.slides_failed", failed=failed)
+
+            logger.info(
+                "dispatcher.market_intelligence.built",
+                report_path=str(report_json_path),
+                slides_saved=len(carousel_paths),
+            )
+            return report, report_json_path, carousel_paths
+        except Exception as e:
+            logger.error("dispatcher.market_intelligence.failed", error=str(e))
+            return None, None, []
 
     def _build_excel(
         self,
@@ -178,12 +226,17 @@ class DispatcherAgent(BaseAgent):
         cv_paths: list[Path],
         summary: MatchSummary,
         date_str: str,
+        market_report: MarketReport | None = None,
+        report_json_path: Path | None = None,
+        carousel_paths: list[Path] | None = None,
     ) -> bool:
         """Send the daily digest email with attachments."""
         cfg = settings.email
         if not cfg.user or not cfg.password:
             logger.warning("dispatcher.email.no_credentials")
             return False
+
+        carousel_paths = carousel_paths or []
 
         # Build subject
         top_company = summary.highest_score_company or "N/A"
@@ -193,13 +246,17 @@ class DispatcherAgent(BaseAgent):
             f"Top: {summary.highest_score:.0f}% at {top_company}"
         )
 
-        # Market intelligence section
+        # Market intelligence section — rendered from the same MarketReport
+        # that was archived and turned into carousel slides, so the email
+        # never re-derives its own figures separately (see reporting/
+        # email_summary.py docstring for why that matters).
         market_section = ""
-        try:
-            from jobforge.analytics.market_analyzer import MarketAnalyzer
-            market_section = "\n\n" + MarketAnalyzer().generate_text_report()
-        except Exception as e:
-            logger.warning("dispatcher.market_report.failed", error=str(e))
+        if market_report is not None:
+            try:
+                from jobforge.reporting.email_summary import build_market_highlights
+                market_section = "\n\n" + build_market_highlights(market_report)
+            except Exception as e:
+                logger.warning("dispatcher.market_highlights.failed", error=str(e))
 
         # Build body
         body = f"""JobForge AI Daily Digest — {date_str}
@@ -220,7 +277,7 @@ Score Distribution:
 
 Top Match: {summary.highest_score:.0f}% at {top_company}
 
-Attached: Excel digest + {len(cv_paths)} tailored CVs.
+Attached: Excel digest + {len(cv_paths)} tailored CVs{f" + market report + {len(carousel_paths)} carousel slides" if report_json_path else ""}.
 {market_section}
 — JobForge AI (Autonomous Pipeline)
 """
@@ -244,6 +301,21 @@ Attached: Excel digest + {len(cv_paths)} tailored CVs.
                 with open(cv_path, "rb") as f:
                     att = MIMEApplication(f.read(), Name=cv_path.name)
                     att["Content-Disposition"] = f'attachment; filename="{cv_path.name}"'
+                    msg.attach(att)
+
+        # Attach the MarketReport JSON (single source of truth for this
+        # week's figures) and whichever carousel slides passed validation.
+        if report_json_path is not None and report_json_path.exists():
+            with open(report_json_path, "rb") as f:
+                att = MIMEApplication(f.read(), Name=report_json_path.name)
+                att["Content-Disposition"] = f'attachment; filename="{report_json_path.name}"'
+                msg.attach(att)
+
+        for slide_path in carousel_paths:
+            if slide_path.exists():
+                with open(slide_path, "rb") as f:
+                    att = MIMEApplication(f.read(), Name=slide_path.name)
+                    att["Content-Disposition"] = f'attachment; filename="{slide_path.name}"'
                     msg.attach(att)
 
         # Send
