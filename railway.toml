@@ -1,28 +1,19 @@
-# ╔══════════════════════════════════════════════════════════════╗
-# ║  JobForge AI — Railway Deployment Config                    ║
-# ║  Single cron service — no separate web service needed       ║
-# ╚══════════════════════════════════════════════════════════════╝
+# Westwatch (built on the open-source `odyssean` toolkit) is the single Railway cron service.
+# It replaced the old JobForge pipeline (root Dockerfile + scripts/run_pipeline.py, still in the repo).
+# Rollback: revert the commit that changed this file, which restores the old Dockerfile and startCommand.
 
 [build]
 builder = "dockerfile"
-dockerfilePath = "Dockerfile"
+dockerfilePath = "westwatch/Dockerfile"
 
 [deploy]
-# Run every Wednesday at 07:00 UTC
-# Wed = peak UK job market: Mon/Tue postings are indexed, mid-week response rates highest
+# Every Wednesday at 07:00 UTC
 cronSchedule = "0 7 * * 3"
-startCommand = "python scripts/run_pipeline.py"
+startCommand = "westwatch-weekly"
 restartPolicyType = "never"
 
-# Environment variables to set in Railway dashboard:
-# GEMINI_API_KEY         — Google Gemini API key
-# DATABASE_URL           — Auto-set by Railway PostgreSQL addon
-# ADZUNA_APP_ID          — Adzuna API id
-# ADZUNA_APP_KEY         — Adzuna API key
-# REED_API_KEY           — Reed API key
-# TAVILY_API_KEY         — Tavily search key
-# SMTP_USER              — Gmail address (or use Resend)
-# SMTP_PASSWORD          — Gmail app password (or use Resend)
-# RECIPIENT_EMAIL        — Where to send the daily digest
-# RESEND_API_KEY         — Alternative to SMTP (recommended)
-# EMAIL_FROM             — e.g. jobforge@yourdomain.com
+# The existing Railway variables are reused as they are (see westwatch/ENV_MAPPING.md):
+# GEMINI_API_KEY, DATABASE_URL, ADZUNA_APP_ID, ADZUNA_APP_KEY, REED_API_KEY, SMTP_USER,
+# SMTP_PASSWORD, RECIPIENT_EMAIL, RESEND_API_KEY, EMAIL_FROM.
+# Optional: ODYSSEAN_SPEC (build; default tracks the toolkit branch), ODYSSEAN_SNAPSHOT_USE,
+# ODYSSEAN_WEEKLY_SEND=false (prepare, do not send), WESTWATCH_MIGRATE=false.
