@@ -1,6 +1,6 @@
 #!/bin/sh
 # Westwatch weekly entry point (adapted from odyssean's docker/weekly.sh).
-# Migrate, run the pipeline, build the snapshot, then prepare or send the email.
+# Migrate, seed employers, run the pipeline, build the snapshot, then prepare or send the email.
 # Exit codes are those of `odyssean run --weekly`: 0 ok, 1 hard failure, 2 usage, 3 policy refusal.
 #
 # Shadow mode (default, WESTWATCH_MODE=shadow): the email may only go to ONE recipient (the
@@ -30,6 +30,9 @@ echo "westwatch: mode=${mode} send=${send}"
 if [ "${WESTWATCH_MIGRATE:-true}" = "true" ]; then
     odyssean db migrate
 fi
+# A fresh DB has no employers, so every ATS connector fetches nothing. Idempotent: a re-run
+# reports duplicates and exits 0; a real failure aborts under `set -e`.
+odyssean employers seed
 
 if [ "$send" = "true" ]; then
     exec odyssean run --weekly --fail-on-source-failure --confirm "$@"
