@@ -30,6 +30,30 @@ from jobforge.models.state import JobForgeState
 
 logger = structlog.get_logger(__name__)
 
+_MAX_REASONING_CHARS = 500
+_MAX_MATCHING_SKILLS = 7
+
+
+def _sanitize_match_score_payload(data: dict) -> dict:
+    """
+    Truncate LLM output that exceeds MatchScore's schema limits instead of
+    letting Pydantic validation reject the whole job. Newer/larger models
+    (e.g. gemini-3.5-flash) routinely write longer reasoning and list more
+    matched skills than smaller models did — truncating preserves truthful
+    (if abbreviated) output rather than silently dropping the job.
+    """
+    data = dict(data)
+
+    reasoning = data.get("reasoning")
+    if isinstance(reasoning, str) and len(reasoning) > _MAX_REASONING_CHARS:
+        data["reasoning"] = reasoning[: _MAX_REASONING_CHARS - 1].rstrip() + "…"
+
+    skills = data.get("key_matching_skills")
+    if isinstance(skills, list) and len(skills) > _MAX_MATCHING_SKILLS:
+        data["key_matching_skills"] = skills[:_MAX_MATCHING_SKILLS]
+
+    return data
+
 
 class MatchmakerAgent(DeepAgent):
     """
@@ -281,7 +305,8 @@ class MatchmakerAgent(DeepAgent):
                 raw = raw[4:]
             raw = raw.rsplit("```", 1)[0].strip()
 
-        match_score = MatchScore.model_validate(_json.loads(raw))
+        parsed = _sanitize_match_score_payload(_json.loads(raw))
+        match_score = MatchScore.model_validate(parsed)
 
         score_data = {
             "overall_score":          match_score.overall_score,
