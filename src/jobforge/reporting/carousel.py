@@ -1,9 +1,9 @@
 """
-JobForge AI — LinkedIn Carousel Slide Builders (Phase 4.2).
+JobForge AI — LinkedIn Carousel Slide Builders + Generator (Phase 4.2 / 4.3).
 
 Each `build_slide_*` function takes the single schema-validated MarketReport
-(src/jobforge/models/report.py) and returns a matplotlib Figure — nothing
-here re-derives figures from raw DB queries, it only reads fields already
+(jobforge.models.report) and returns a matplotlib Figure — nothing here
+re-derives figures from raw DB queries, it only reads fields already
 assembled by MarketAnalyzer.build_market_report(). Light theme throughout
 (white/near-white surface, dark ink) since these slides ship as LinkedIn
 carousel images, not a dark-mode dashboard.
@@ -14,19 +14,33 @@ one hue for magnitude, status colors reserved for up/down/neutral deltas).
 
 Every builder validates its own numeric chart inputs with
 `check_no_nan_or_inf` *before* handing them to matplotlib, raising
-`SlideRenderError` on failure so the caller (scripts/generate_carousel.py)
-can skip writing that slide instead of shipping a corrupted chart.
+`SlideRenderError` on failure. `generate_slides()` additionally runs the
+render-validation gate (no overlapping text, no empty cards) against every
+built figure before writing it to disk — a slide that fails is skipped, not
+shipped silently, mirroring the salary-divergence guard's "flag, don't
+silently pick" philosophy.
+
+This module lives in the installed `jobforge` package (not `scripts/`) so it
+can be imported from anywhere in the pipeline — e.g. the Dispatcher agent,
+which attaches carousel slides to the weekly digest email — without relying
+on `scripts/` being on `sys.path` at runtime.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Callable
 
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 from matplotlib.patches import FancyBboxPatch
 
-from jobforge.analytics.validation import check_no_nan_or_inf
+from jobforge.analytics.validation import (
+    check_card_not_empty,
+    check_no_nan_or_inf,
+    check_no_overlapping_text,
+)
 from jobforge.models.report import MarketReport
 
 # ── Slide geometry (portrait, LinkedIn carousel aspect ratio) ───────────────
@@ -376,3 +390,56 @@ SLIDE_BUILDERS: list[tuple[str, Callable[[MarketReport], Figure]]] = [
     ("04_salary_by_category.png", build_slide_salary_by_category),
     ("05_geo_company_stage.png", build_slide_geo_company_stage),
 ]
+
+
+# ── Generation + render-validation gate (Phase 4.3 render half) ────────────
+
+@dataclass
+class SlideResult:
+    filename: str
+    saved: bool
+    reasons: list[str] = field(default_factory=list)
+
+
+def _validate_figure(fig: Figure) -> list[str]:
+    """Run the render-validation gate against a built slide Figure."""
+    reasons: list[str] = []
+
+    for ax in fig.axes:
+        if not check_card_not_empty(ax):
+            reasons.append("empty axes detected (no chart content rendered)")
+
+    overlap = check_no_overlapping_text(fig)
+    if overlap["has_overlap"]:
+        pairs = ", ".join(f"'{a}' / '{b}'" for a, b in overlap["overlapping_pairs"])
+        reasons.append(f"overlapping text detected ({pairs})")
+
+    return reasons
+
+
+def generate_slides(report: MarketReport, outdir: Path) -> list[SlideResult]:
+    """
+    Build and validate all 5 carousel slides. Slides that pass the
+    render-validation gate are written to `outdir`; slides that fail are
+    skipped (not written) and reported back with their failure reason(s).
+    """
+    outdir.mkdir(parents=True, exist_ok=True)
+    results: list[SlideResult] = []
+
+    for filename, builder in SLIDE_BUILDERS:
+        try:
+            fig = builder(report)
+        except SlideRenderError as exc:
+            results.append(SlideResult(filename, saved=False, reasons=[str(exc)]))
+            continue
+
+        reasons = _validate_figure(fig)
+        if reasons:
+            results.append(SlideResult(filename, saved=False, reasons=reasons))
+            continue
+
+        path = outdir / filename
+        fig.savefig(path, dpi=fig.dpi, facecolor=fig.get_facecolor())
+        results.append(SlideResult(filename, saved=True))
+
+    return results
