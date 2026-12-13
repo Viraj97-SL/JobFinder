@@ -35,7 +35,6 @@ COPY --from=build --chown=westwatch:westwatch /app/.venv /app/.venv
 COPY --chmod=0755 westwatch/weekly.sh /usr/local/bin/westwatch-weekly
 USER 10001:10001
 WORKDIR /data
-VOLUME ["/data"]
 # A run-to-completion job: the exit code is the health signal.
 HEALTHCHECK NONE
 ENTRYPOINT ["westwatch-weekly"]
