@@ -45,3 +45,8 @@ htmlcov/
 
 # Mypy
 .mypy_cache/
+
+# Personal CV data: never commit (kept locally only)
+data/master_cvs/
+data/data_bank/
+data/skill_inventory.json
