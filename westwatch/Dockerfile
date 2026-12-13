@@ -8,7 +8,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.1 /uv /usr/local/bin/uv
 # A pip/uv requirement spec. The default tracks the toolkit's core branch; override it with the
 # ODYSSEAN_SPEC Railway variable and pin to a TAG or COMMIT once a release is cut, for example:
 #   odyssean[postgres] @ git+https://github.com/Viraj97-SL/odyssean.git@v0.1.0
-ARG ODYSSEAN_SPEC="odyssean[postgres] @ git+https://github.com/Viraj97-SL/odyssean.git@feat/SPEC-001-core-engine"
+ARG ODYSSEAN_SPEC="odyssean[postgres] @ git+https://github.com/Viraj97-SL/odyssean.git@7706c619b6af97435ca694fbdc74024ea71ffbab"
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 RUN test -n "${ODYSSEAN_SPEC}" || { \
       echo "ERROR: ODYSSEAN_SPEC is empty. Unset the Railway variable ODYSSEAN_SPEC to use the default, or set it to: odyssean[postgres] @ git+https://github.com/Viraj97-SL/odyssean.git@<tag-or-commit>" >&2; \
