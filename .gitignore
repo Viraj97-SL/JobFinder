@@ -50,3 +50,7 @@ htmlcov/
 data/master_cvs/
 data/data_bank/
 data/skill_inventory.json
+
+# Private candidate profile and skill inventory (kept locally only)
+data/candidate_profile.md
+scripts/my_skill_inventory.py

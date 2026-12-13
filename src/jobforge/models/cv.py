@@ -57,7 +57,7 @@ class SkillInventory(BaseModel):
     education: list[EduEntry]
     certifications: list[str]
     quantified_achievements: list[str] = Field(
-        description="All numeric claims: '95% OTD', '0.96 AUC-ROC', '97% utilisation', etc."
+        description="All numeric claims: '94% on-time delivery', '0.96 AUC-ROC', etc."
     )
     volunteering: list[str] = Field(default_factory=list)
 

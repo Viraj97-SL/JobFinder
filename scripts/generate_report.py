@@ -14,6 +14,7 @@ Output: outputs/JobForge_Report_2026-03-12.docx
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 from datetime import date
@@ -170,7 +171,7 @@ def _cover(doc: Document) -> None:
 
     by = doc.add_paragraph()
     by.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    _add_run(by, "Viraj Bulugahapitiya", bold=True, colour=DARK, size=11)
+    _add_run(by, os.environ.get("REPORT_AUTHOR", ""), bold=True, colour=DARK, size=11)
 
     doc.add_page_break()
 
@@ -261,7 +262,7 @@ def _section_phases(doc: Document) -> None:
     _bullet(doc, "_score_job() calls ChatGoogleGenerativeAI (Gemini 2.5 Flash)")
     _bullet(doc, "Scores 6 dimensions: technical_skills, domain_experience, seniority_fit, location, visa, role_alignment")
     _bullet(doc, "Pydantic V2 validates JSON response — rejects malformed LLM output")
-    _bullet(doc, "[redacted] [redacted] visa logic: +10pts sponsoring roles, −5pts UK-citizens-only")
+    _bullet(doc, "Visa-aware scoring: +10pts sponsoring roles, −5pts UK-citizens-only")
 
     _heading(doc, "Phase 3 — Tailor Agent LLM Integration", level=2)
     _bullet(doc, "_modify_latex() calls Gemini Pro with full master CV + skill inventory + projects bank")

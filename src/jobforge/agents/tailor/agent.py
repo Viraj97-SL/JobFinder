@@ -174,7 +174,7 @@ class TailorAgent(DeepAgent):
 
         company_slug = job.job.company.replace(" ", "_")[:20].strip("_")
         role_slug = job.job.title.replace(" ", "_")[:20].strip("_")
-        base_name = f"Viraj_CV_{company_slug}_{role_slug}"
+        base_name = f"{settings.pipeline.cv_filename_prefix}_CV_{company_slug}_{role_slug}"
 
         for attempt in range(self.max_retries + 1):
             try:

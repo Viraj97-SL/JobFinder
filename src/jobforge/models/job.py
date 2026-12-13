@@ -95,7 +95,7 @@ class ScoredJob(BaseModel):
     key_gaps: list[str] = Field(default_factory=list, description="Skills JD wants but CV lacks")
     transferable_highlights: list[str] = Field(
         default_factory=list,
-        description="Cross-domain strengths to emphasise (e.g. [redacted] for supply chain)"
+        description="Cross-domain strengths to emphasise (e.g. prior-industry experience matching the role)"
     )
 
     # ── Tailor Routing ──

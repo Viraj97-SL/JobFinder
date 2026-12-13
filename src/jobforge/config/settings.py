@@ -14,7 +14,6 @@ from typing import Literal
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent  # jobforge-ai/
 DATA_DIR = ROOT_DIR / "data"
 OUTPUT_DIR = ROOT_DIR / "outputs"
@@ -57,20 +56,20 @@ class JobSourceSettings(BaseSettings):
 
 class VisaSettings(BaseSettings):
     """
-    [redacted] visa context.
+    Visa context (set VISA_STATUS / VISA_EXPIRY_DATE in your local .env).
 
     Key logic:
-    - User has FULL work rights for 2 years (no sponsorship needed to work).
+    - User may hold temporary work rights (no sponsorship needed to work).
     - Sponsoring roles are strategically prioritised (long-term UK stay).
     - "UK citizens only" roles are flagged but NOT excluded — user can still
-      apply during [redacted] window for experience, or the requirement may be flexible.
+      apply for experience, or the requirement may be flexible.
     - Roles offering Skilled Worker Visa sponsorship get a scoring BOOST.
     """
 
     model_config = SettingsConfigDict(env_prefix="VISA_", env_file=_ENV_FILE, extra="ignore")
 
     status: str = "unspecified"
-    expiry_date: date = Field(default_factory=lambda: date(2099, 1, 1))
+    expiry_date: date | None = None
     prioritise_sponsoring: bool = True
 
     # Scoring adjustments (applied in Matchmaker)
@@ -78,7 +77,9 @@ class VisaSettings(BaseSettings):
     citizens_only_penalty: int = 5   # -5 points (not excluded, just deprioritised)
 
     @property
-    def days_remaining(self) -> int:
+    def days_remaining(self) -> int | None:
+        if self.expiry_date is None:
+            return None
         return max(0, (self.expiry_date - date.today()).days)
 
     @property
@@ -92,6 +93,12 @@ class PipelineSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=_ENV_FILE, extra="ignore")
 
     match_threshold: int = 70
+    # Private candidate profile (git-ignored); falls back to the committed example.
+    candidate_profile_path: str = Field(
+        default=str(DATA_DIR / "candidate_profile.md"), validation_alias="CANDIDATE_PROFILE_PATH",
+    )
+    # Prefix for tailored CV file names
+    cv_filename_prefix: str = Field(default="Candidate", validation_alias="CV_FILENAME_PREFIX")
     embedding_prescreen_threshold: float = 0.45
     max_tailor_retries: int = 2
     daily_run_hour: int = 7

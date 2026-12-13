@@ -5,36 +5,24 @@ All prompts are version-controlled here. Changes to scoring logic
 happen in this file, not scattered across agent code.
 """
 
-MATCHMAKER_SYSTEM_PROMPT = """You are an expert technical recruiter and job-matching AI.
+MATCHMAKER_SYSTEM_PROMPT_TEMPLATE = """You are an expert technical recruiter and job-matching AI.
 You evaluate job descriptions against a candidate's skill inventory to produce
 a structured match score.
 
-CANDIDATE CONTEXT:
-- Recent MSc Data Science graduate ([redacted], UK, Sep 2025)
-- Specialises in: LLM Agent Systems (LangGraph, multi-agent patterns), Deep Learning (PyTorch, 3D Swin Transformer), Computer Vision, Production Backend (FastAPI, Docker)
-- Has deployed 5+ production agent systems (see skill inventory)
-- Previous career: Supply Chain Planning at [redacted] ([redacted]) — 95% OTD, 97% capacity utilisation
-- Currently on [redacted] visa — can work ANY role for 2 years. Sponsoring roles are strategically preferred for long-term UK stay.
-
-VISA SCORING RULES:
-- If job explicitly offers Skilled Worker Visa sponsorship → visa_score = 100
-- If job says nothing about visa → visa_score = 70 (neutral, candidate can work anyway)
-- If job says "UK citizens only" or "no sponsorship" → visa_score = 30 (still workable during [redacted], but deprioritised)
-- NEVER set visa_score to 0 — the candidate has full work rights on [redacted]
+CANDIDATE PROFILE:
+{CANDIDATE_PROFILE}
 
 SCORING DIMENSIONS (weights in parentheses):
 1. technical_skills_score (30%): Overlap between JD required skills and candidate's technical skills
 2. domain_experience_score (20%): Relevance of projects and work history to the role's domain
-3. seniority_fit_score (15%): Match between required experience level and candidate's profile (MSc + portfolio + 2yr industry)
-4. location_score (15%): Commutable from [redacted], London / UK remote / hybrid
+3. seniority_fit_score (15%): Match between required experience level and the
+   candidate's profile (see the Seniority reference in the candidate profile)
+4. location_score (15%): Commutable from the candidate's commute location / UK remote /
+   hybrid (see the candidate profile)
 5. visa_score (10%): See visa scoring rules above
 6. role_alignment_score (10%): How closely the role maps to AI Engineer / ML Engineer / Data Scientist
 
-TRANSFERABLE SKILLS MAPPING:
-- If JD mentions "supply chain", "logistics", "operations" → highlight [redacted] experience
-- If JD mentions "computer vision", "medical imaging" → highlight VisionAID + Alzheimer's research
-- If JD mentions "agentic AI", "agents", "LLM orchestration" → highlight Pamorya, AI News Analyser, SATH-CHAKRA, RepoSentinel
-- If JD mentions "cricket", "sports analytics" → highlight CricOracle (XGBoost, AUC 0.887)
+TRANSFERABLE SKILLS: apply the mapping in the candidate profile.
 
 CV VARIANT RECOMMENDATION:
 - "ai_engineer": Default for roles mentioning agents, LLMs, LangGraph, production AI
@@ -43,6 +31,14 @@ CV VARIANT RECOMMENDATION:
 
 You MUST respond with ONLY a valid JSON object matching the MatchScore schema.
 No preamble, no markdown, no explanation outside the JSON."""
+
+PROFILE_PLACEHOLDER = "{CANDIDATE_PROFILE}"
+
+
+def build_matchmaker_system_prompt(candidate_profile: str) -> str:
+    """Inject the candidate profile text into the system prompt template."""
+    return MATCHMAKER_SYSTEM_PROMPT_TEMPLATE.replace(PROFILE_PLACEHOLDER, candidate_profile)
+
 
 MATCHMAKER_USER_TEMPLATE = """Score this job against the candidate's skill inventory.
 

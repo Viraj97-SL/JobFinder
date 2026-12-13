@@ -16,12 +16,17 @@ from __future__ import annotations
 
 import asyncio
 import json
+from functools import lru_cache
 from typing import Any
 
 import structlog
 
 from jobforge.agents.base import DeepAgent
-from jobforge.config.prompts.matchmaker import MATCHMAKER_SYSTEM_PROMPT, MATCHMAKER_USER_TEMPLATE
+from jobforge.config.candidate_profile import load_candidate_profile
+from jobforge.config.prompts.matchmaker import (
+    MATCHMAKER_USER_TEMPLATE,
+    build_matchmaker_system_prompt,
+)
 from jobforge.config.settings import settings
 from jobforge.memory.dedup_store import RunHistory
 from jobforge.models.job import RawJob, ScoredJob
@@ -29,6 +34,14 @@ from jobforge.models.scoring import MatchScore, MatchSummary
 from jobforge.models.state import JobForgeState
 
 logger = structlog.get_logger(__name__)
+
+@lru_cache(maxsize=1)
+def _system_prompt() -> str:
+    """Build the system prompt once per process from the candidate profile."""
+    return build_matchmaker_system_prompt(
+        load_candidate_profile(settings.pipeline.candidate_profile_path)
+    )
+
 
 _MAX_REASONING_CHARS = 500
 _MAX_MATCHING_SKILLS = 7
@@ -294,7 +307,7 @@ class MatchmakerAgent(DeepAgent):
         )
 
         response = await llm.ainvoke([
-            SystemMessage(content=MATCHMAKER_SYSTEM_PROMPT),
+            SystemMessage(content=_system_prompt()),
             HumanMessage(content=user_content),
         ])
 
@@ -336,7 +349,7 @@ class MatchmakerAgent(DeepAgent):
         return ScoredJob(job=job, **score_data)
 
     def _apply_visa_adjustments(self, scored: ScoredJob) -> ScoredJob:
-        """Apply [redacted]-specific visa score adjustments."""
+        """Apply visa score adjustments."""
         adjustment = 0
 
         if scored.job.offers_sponsorship and self.visa_settings.prioritise_sponsoring:

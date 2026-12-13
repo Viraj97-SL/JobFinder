@@ -144,8 +144,11 @@ JobForge needs your CV material, and none of it ships with the repo. These paths
 | `data/master_cvs/ML_engineer.tex` | ML-engineer flavour (note the capitals) |
 | `data/data_bank/projects.tex` | A bank of project entries the Tailor can pick from |
 | `data/skill_inventory.json` | Structured ground truth of your skills, roles, projects and metrics |
+| `data/candidate_profile.md` | Your private candidate context for the Matchmaker prompt (see below) |
 
 Generate the inventory with `python scripts/extract_skill_inventory.py`. Despite its docstring, it does not parse your CVs. It writes whatever `build_inventory()` returns, which is hand-written Python using the models in `src/jobforge/models/cv.py`. Edit that function to describe yourself before you run it. The Tailor treats the inventory as the only permitted source of facts.
+
+The Matchmaker prompt takes its personal context from `data/candidate_profile.md`: education, work history, visa stance, commute location and a transferable-skills mapping. Copy `data/candidate_profile.example.md` (a fictional profile) to that path and edit it. The real file is git-ignored. If it is missing, JobForge uses the example and logs a `candidate_profile.example_in_use` warning. Override the location with `CANDIDATE_PROFILE_PATH`. Set `CV_FILENAME_PREFIX` to name tailored CVs, and `VISA_STATUS` / `VISA_EXPIRY_DATE` for visa context. If you keep your own inventory builder in `scripts/my_skill_inventory.py`, it is git-ignored too.
 
 Install a LaTeX engine (TeX Live or MiKTeX for `pdflatex`, or `tectonic`) to get PDFs. The root `Dockerfile` bundles TeX Live; `docker-compose.yaml` defines a full run and a `scout-test` profile.
 
