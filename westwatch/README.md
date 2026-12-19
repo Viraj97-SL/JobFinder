@@ -46,6 +46,15 @@ Rollback: revert the commit that changed the root `railway.toml`; the old `Docke
 Exit codes: 0 success, 1 hard failure (any source failed, DB, send, config), 2 usage, 3 policy refusal
 (low sample, validation gate). See odyssean's `docs/runbooks/weekly-run.md`.
 
+## One email per week
+
+Railway starts the job on every deploy as well as on its Wednesday schedule. So that a deploy does
+not email a week twice, `westwatch/sent_guard.py` records each emailed week in the database
+(table `westwatch.sent_week`, outside odyssean's schema). A run for a week already recorded still
+runs the pipeline and builds the snapshot, but sends nothing. If the guard cannot reach the
+database it refuses to send. To send a week again on purpose, delete its row:
+`DELETE FROM westwatch.sent_week WHERE week = '2026-W51';`
+
 ## Database snapshot before migrate (SPEC-001 section 12)
 
 Odyssean snapshots SQLite itself before migrating, but NOT PostgreSQL: migrations are forward-only.

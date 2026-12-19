@@ -33,6 +33,7 @@ RUN groupadd --system --gid 10001 westwatch \
     && chown westwatch:westwatch /data
 COPY --from=build --chown=westwatch:westwatch /app/.venv /app/.venv
 COPY --chmod=0755 westwatch/weekly.sh /usr/local/bin/westwatch-weekly
+COPY --chmod=0644 westwatch/sent_guard.py /usr/local/lib/westwatch/sent_guard.py
 USER 10001:10001
 WORKDIR /data
 # A run-to-completion job: the exit code is the health signal.

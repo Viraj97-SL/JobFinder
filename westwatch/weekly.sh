@@ -89,7 +89,31 @@ fi
 # reports duplicates and exits 0; a real failure aborts under `set -e`.
 odyssean employers seed
 
+# Railway starts this job on every deploy as well as on schedule, so a week that was already
+# emailed is run again as a dry run (pipeline and snapshot, no email). The guard records sent
+# weeks in the database (schema `westwatch`); see westwatch/sent_guard.py.
+guard="python /usr/local/lib/westwatch/sent_guard.py"
 if [ "$send" = "true" ]; then
-    exec odyssean run --weekly --fail-on-source-failure --confirm "$@"
+    week="$($guard week)"
+    set +e
+    $guard check "$week"
+    sent=$?
+    set -e
+    if [ "$sent" -eq 0 ]; then
+        echo "westwatch: ${week} was already emailed; running without sending."
+        exec odyssean run --weekly --fail-on-source-failure "$@"
+    elif [ "$sent" -ne 1 ]; then
+        echo "westwatch: the send guard failed (exit ${sent}); refusing to send." >&2
+        exit 1
+    fi
+    set +e
+    odyssean run --weekly --fail-on-source-failure --confirm "$@"
+    rc=$?
+    set -e
+    if [ "$rc" -eq 0 ]; then
+        $guard mark "$week"
+        echo "westwatch: recorded ${week} as emailed."
+    fi
+    exit "$rc"
 fi
 exec odyssean run --weekly --fail-on-source-failure "$@"
