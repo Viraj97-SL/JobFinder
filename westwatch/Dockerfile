@@ -29,10 +29,12 @@ ENV PATH="/app/.venv/bin:${PATH}" \
     MPLCONFIGDIR=/tmp/matplotlib
 RUN groupadd --system --gid 10001 westwatch \
     && useradd --system --uid 10001 --gid westwatch --no-create-home --shell /usr/sbin/nologin westwatch \
-    && mkdir /data \
+    && mkdir /data /usr/local/lib/westwatch \
     && chown westwatch:westwatch /data
 COPY --from=build --chown=westwatch:westwatch /app/.venv /app/.venv
 COPY --chmod=0755 westwatch/weekly.sh /usr/local/bin/westwatch-weekly
+# The directory is made above with the default 0755. Left to COPY, it is created with this
+# --chmod (0644, no search bit) and the non-root user cannot open the file inside it.
 COPY --chmod=0644 westwatch/sent_guard.py /usr/local/lib/westwatch/sent_guard.py
 USER 10001:10001
 WORKDIR /data
